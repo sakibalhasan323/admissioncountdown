@@ -1,0 +1,15 @@
+DirectoryIndex index.html
+
+AddType application/manifest+json .webmanifest
+AddType image/svg+xml .svg
+AddType application/javascript .js
+
+RewriteEngine On
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^admin/?$ admin.html [L,QSA]
+
+<Files ".env">
+  Require all denied
+</Files>

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admission Exam Countdown</title>
+  <meta name="theme-color" content="#C15F3C" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=2" sizes="any" />
+  <link rel="shortcut icon" href="./favicon.svg?v=2" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="viewport-shell">
+    <aside id="leftAdSlot" class="desktop-ad-rail ad-left" aria-label="Advertisement"></aside>
+    <aside id="rightAdSlot" class="desktop-ad-rail ad-right" aria-label="Advertisement"></aside>
+
+    <!-- Top 80% Focal Stage -->
+    <div class="top-stage">
+      <header class="top-bar">
+        <div class="brand-group">
+          <div class="brand-badge" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+          </div>
+          <div>
+            <h1 class="main-title">Admission Countdown</h1>
+            <p class="subtitle">Current Time: <strong id="dhakaClock">--:--:--</strong></p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button type="button" id="toggleCustomizeBtn" class="btn btn-primary" aria-expanded="false" aria-controls="customizeDrawer">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>ADD EXAM</span>
+          </button>
+
+          <button type="button" id="themeToggleBtn" class="btn btn-secondary" aria-label="Toggle dark mode">
+            <svg id="themeIconSun" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+            <svg id="themeIconMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <span id="themeToggleLabel">Dark</span>
+          </button>
+        </div>
+      </header>
+
+      <div id="statusBanner" class="status-banner hidden" role="status" aria-live="polite"></div>
+
+      <main class="hero-stage" aria-label="Primary selected exam countdown">
+        <section id="heroCard" class="hero-card">
+          <!-- Populated dynamically by app.js -->
+        </section>
+      </main>
+    </div>
+
+    <div id="mobileBetweenAdSlot" class="mobile-ad-slot mobile-between-ad-slot" aria-label="Advertisement"></div>
+
+    <!-- Bottom 20% Full-Width Horizontal Bar -->
+    <section class="bottom-strip" aria-label="Other scheduled exams">
+      <div class="strip-inner">
+        <div id="horizontalTrack" class="horizontal-track" role="list">
+          <!-- Populated dynamically by app.js -->
+        </div>
+        <div id="mobileAdSlot" class="mobile-ad-slot" aria-label="Advertisement"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Customize Modal / Drawer -->
+  <div id="customizeBackdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
+  <section id="customizeDrawer" class="customize-drawer hidden" role="dialog" aria-modal="true" aria-labelledby="formHeading">
+    <div class="panel-header">
+      <div>
+        <h2 class="section-title" id="formHeading">Add or Edit Exam</h2>
+        <p class="helper-text">Add custom units, edit dates, or manage saved exams. Changes save automatically.</p>
+      </div>
+      <button type="button" id="closeCustomizeBtn" class="btn btn-ghost" aria-label="Close customize dialog">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <form id="examForm" class="exam-form" novalidate>
+      <input type="hidden" id="examId" value="" />
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="universityInput">University Name <span class="required-mark">*</span></label>
+          <input type="text" id="universityInput" placeholder="e.g., Jahangirnagar University (JU)" required />
+        </div>
+
+        <div class="form-field">
+          <label for="unitInput">Unit &amp; Subject Group <span class="required-mark">*</span></label>
+          <input type="text" id="unitInput" placeholder="e.g., C Unit — Arts &amp; Humanities" required />
+        </div>
+
+        <div class="form-field">
+          <label for="dateInput">Exam Date &amp; Start Time <span class="required-mark">*</span></label>
+          <input type="datetime-local" id="dateInput" required />
+        </div>
+
+        <div class="form-field form-field-full">
+          <label class="checkbox-label">
+            <input type="checkbox" id="approximateDateToggle" />
+            Use an approximate date range
+          </label>
+        </div>
+
+        <div id="approximateDateRange" class="approximate-date-range form-field-full hidden">
+          <div class="form-field">
+            <label for="approximateStartInput">Approximate Start Date <span class="required-mark">*</span></label>
+            <input type="date" id="approximateStartInput" />
+          </div>
+          <div class="form-field">
+            <label for="approximateEndInput">Approximate End Date <span class="required-mark">*</span></label>
+            <input type="date" id="approximateEndInput" />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="venueInput">Venue / Center</label>
+          <input type="text" id="venueInput" placeholder="e.g., JU Campus, Savar" />
+        </div>
+
+        <div class="form-field form-field-full">
+          <label for="noteInput">Schedule Note or Window Details</label>
+          <input type="text" id="noteInput" placeholder="e.g., Tentative window: Jan 10–21, 2027 (excludes Fri &amp; Sat)" />
+        </div>
+      </div>
+
+      <div id="formError" class="form-error hidden" role="alert"></div>
+
+      <div class="form-actions">
+        <div class="form-actions-left">
+          <button type="submit" id="saveExamBtn" class="btn btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span id="saveExamLabel">Add Exam</span>
+          </button>
+          <button type="button" id="cancelEditBtn" class="btn btn-secondary hidden">Cancel Edit</button>
+        </div>
+
+        <button type="button" id="resetDefaultsBtn" class="btn btn-danger-outline">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="1 4 1 10 7 10"></polyline>
+            <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+          </svg>
+          <span>Reset Defaults</span>
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

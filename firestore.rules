@@ -1,0 +1,63 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    match /admins/{adminId} {
+      allow read: if request.auth != null && request.auth.uid == adminId;
+      allow write: if false;
+    }
+
+    match /exams/{examId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /ads/{adId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /visitorSessions/{sessionId} {
+      allow create: if request.auth == null
+        && request.resource.data.keys().hasOnly([
+          'createdAt',
+          'sessionId',
+          'deviceType',
+          'browserName',
+          'browserVersion',
+          'operatingSystem',
+          'screenWidth',
+          'screenHeight',
+          'viewportWidth',
+          'viewportHeight',
+          'platform',
+          'language',
+          'userAgent'
+        ])
+        && request.resource.data.sessionId == sessionId
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.deviceType is string
+        && request.resource.data.browserName is string
+        && request.resource.data.browserVersion is string
+        && request.resource.data.operatingSystem is string
+        && request.resource.data.screenWidth is int
+        && request.resource.data.screenHeight is int
+        && request.resource.data.viewportWidth is int
+        && request.resource.data.viewportHeight is int
+        && request.resource.data.platform is string
+        && request.resource.data.language is string
+        && request.resource.data.userAgent is string;
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
