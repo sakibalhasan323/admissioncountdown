@@ -252,7 +252,7 @@ const firebaseDb = getFirestore(firebaseApp);
     }
   }
 
-  function trackVisitor() {
+  async function trackVisitor() {
     try {
       if (sessionStorage.getItem("bd_arts_visitor_tracked_v1")) return;
     } catch {
@@ -260,26 +260,44 @@ const firebaseDb = getFirestore(firebaseApp);
     }
 
     const sessionId = getVisitorSessionId();
-    const visitorInfo = getVisitorInfo();
-    setDoc(doc(firebaseDb, "visitorSessions", sessionId), {
-      sessionId,
-      createdAt: serverTimestamp(),
-      ...visitorInfo
-    }).then(() => {
+    const visitorInfo = await getVisitorInfo();
+    try {
+      await setDoc(doc(firebaseDb, "visitorSessions", sessionId), {
+        sessionId,
+        createdAt: serverTimestamp(),
+        ...visitorInfo
+      });
       try {
         sessionStorage.setItem("bd_arts_visitor_tracked_v1", "1");
       } catch {
         // Tracking still succeeded for this page load.
       }
-
-    }).catch((error) => {
+    } catch (error) {
       console.error("Visitor tracking failed:", error);
-    });
+    }
   }
 
-  function getVisitorInfo() {
+  async function getVisitorInfo() {
     const ua = navigator.userAgent || "";
     const uaData = navigator.userAgentData;
+    let highEntropyData = {};
+
+    if (uaData?.getHighEntropyValues) {
+      try {
+        highEntropyData = await uaData.getHighEntropyValues([
+          "architecture",
+          "bitness",
+          "fullVersionList",
+          "mobile",
+          "model",
+          "platform",
+          "platformVersion"
+        ]);
+      } catch {
+        // High-entropy fields can be denied by privacy settings; continue with reliable fallback data.
+      }
+    }
+
     let browserName = "Unknown";
     let browserVersion = "";
 
@@ -289,6 +307,10 @@ const firebaseDb = getFirestore(firebaseApp);
       if (brand) {
         browserName = brand.brand;
         browserVersion = brand.version;
+        const exactBrand = highEntropyData.fullVersionList?.find(
+          (item) => item.brand === brand.brand
+        );
+        if (exactBrand?.version) browserVersion = exactBrand.version;
       }
     }
 
@@ -315,24 +337,76 @@ const firebaseDb = getFirestore(firebaseApp);
       }
     }
 
+    const uaPlatform = highEntropyData.platform || uaData?.platform || "";
     let operatingSystem = "Unknown";
-    if (/Windows NT/i.test(ua)) operatingSystem = "Windows";
-    else if (/Android/i.test(ua)) operatingSystem = "Android";
-    else if (/iPhone|iPad|iPod/i.test(ua)) operatingSystem = "iOS";
-    else if (/Mac OS X/i.test(ua)) operatingSystem = "macOS";
-    else if (/CrOS/i.test(ua)) operatingSystem = "ChromeOS";
-    else if (/Linux/i.test(ua)) operatingSystem = "Linux";
+    if (/Windows/i.test(uaPlatform) || /Windows NT/i.test(ua)) operatingSystem = "Windows";
+    else if (/Android/i.test(uaPlatform) || /Android/i.test(ua)) operatingSystem = "Android";
+    else if (/iOS/i.test(uaPlatform) || /iPhone|iPad|iPod/i.test(ua)) operatingSystem = "iOS";
+    else if (/macOS/i.test(uaPlatform) || /Mac OS X/i.test(ua)) operatingSystem = "macOS";
+    else if (/Chrome OS/i.test(uaPlatform) || /CrOS/i.test(ua)) operatingSystem = "ChromeOS";
+    else if (/Linux/i.test(uaPlatform) || /Linux/i.test(ua)) operatingSystem = "Linux";
 
+    const mobileHint = highEntropyData.mobile ?? uaData?.mobile;
     let deviceType = "Desktop";
     if (/iPad|Tablet|PlayBook/i.test(ua) || (navigator.maxTouchPoints > 1 && /Macintosh/i.test(ua))) {
       deviceType = "Tablet";
+    } else if (mobileHint === true || /Mobi|iPhone|iPod/i.test(ua)) {
+      deviceType = "Mobile";
     } else if (/Android/i.test(ua) && !/Mobile/i.test(ua)) {
       deviceType = "Tablet";
-    } else if (/Mobi|iPhone|iPod|Android/i.test(ua)) {
+    } else if (/Android/i.test(ua)) {
       deviceType = "Mobile";
     }
 
+    const androidModelMatch = ua.match(/;\s*([^;]+?)\s+Build\//i);
+    const rawAndroidModel = androidModelMatch?.[1] || "";
+    const genericModels = new Set(["", "K", "UNKNOWN", "N/A"]);
+    const highEntropyModel = highEntropyData.model?.trim() || "";
+    const rawDeviceModel = genericModels.has(highEntropyModel.toUpperCase())
+      ? rawAndroidModel
+      : highEntropyModel || rawAndroidModel;
+    const knownDeviceModels = new Map([
+      ["SM-M307F", "Samsung Galaxy M30s"]
+    ]);
+    const modelCode = rawDeviceModel
+      .replace(/^SAMSUNG[-_ ]+/i, "")
+      .replace(/^OPPO[-_ ]+/i, "")
+      .replace(/^XIAOMI[-_ ]+/i, "")
+      .trim();
+    const detectedModel = genericModels.has(modelCode.toUpperCase())
+      ? ""
+      : knownDeviceModels.get(modelCode.toUpperCase()) || modelCode;
+    let deviceManufacturer = "Unknown";
+
+    if (/SAMSUNG/i.test(rawDeviceModel) || /SAMSUNG/i.test(rawAndroidModel) || /^SM-/i.test(modelCode)) {
+      deviceManufacturer = "Samsung";
+    } else if (/OPPO/i.test(rawDeviceModel) || /OPPO/i.test(rawAndroidModel) || /^CPH/i.test(modelCode)) {
+      deviceManufacturer = "OPPO";
+    } else if (/XIAOMI/i.test(rawDeviceModel) || /XIAOMI/i.test(rawAndroidModel) || /^M\d{4}/i.test(modelCode)) {
+      deviceManufacturer = "Xiaomi";
+    }
+
+    let deviceName = "Unknown";
+    if (operatingSystem === "Android") {
+      if (detectedModel) {
+        const reliableManufacturer = deviceManufacturer === "Unknown"
+          ? ""
+          : deviceManufacturer;
+        const modelAlreadyNamed = reliableManufacturer &&
+          detectedModel.toLowerCase().startsWith(deviceManufacturer.toLowerCase());
+        deviceName = modelAlreadyNamed
+          ? detectedModel
+          : `${reliableManufacturer ? `${reliableManufacturer} ` : ""}${detectedModel}`;
+      }
+    } else if (operatingSystem === "Windows" || operatingSystem === "macOS" ||
+      operatingSystem === "ChromeOS" || operatingSystem === "Linux") {
+      deviceName = uaPlatform || operatingSystem;
+    }
+
     return {
+      deviceName,
+      deviceManufacturer,
+      deviceModel: detectedModel,
       deviceType,
       browserName,
       browserVersion,
@@ -341,7 +415,10 @@ const firebaseDb = getFirestore(firebaseApp);
       screenHeight: Number(screen.height) || 0,
       viewportWidth: Number(window.innerWidth) || 0,
       viewportHeight: Number(window.innerHeight) || 0,
-      platform: uaData?.platform || navigator.platform || "",
+      platform: uaPlatform || navigator.platform || "",
+      platformVersion: highEntropyData.platformVersion || "",
+      architecture: highEntropyData.architecture || "",
+      bitness: highEntropyData.bitness || "",
       language: navigator.language || "",
       userAgent: ua
     };

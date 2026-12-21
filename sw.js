@@ -1,9 +1,10 @@
-const CACHE_NAME = "admission-countdown-v3";
+const CACHE_NAME = "admission-countdown-v6";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
+  "./feedback.js",
   "./firebase-config.js",
   "./favicon.svg",
   "./icons/icon-192.png",

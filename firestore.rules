@@ -52,8 +52,56 @@ service cloud.firestore {
         && request.resource.data.platform is string
         && request.resource.data.language is string
         && request.resource.data.userAgent is string;
-      allow read: if isAdmin();
-      allow update, delete: if false;
+      allow read, delete: if isAdmin();
+      allow update: if false;
+    }
+
+    function okImage(s) {
+      return s is string && s.size() <= 300000 && s[0:23] == 'data:image/jpeg;base64,';
+    }
+
+    match /feedback/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['category','message','name','email','status','createdAt','hasScreenshot','deviceType','browser','os'])
+        && request.resource.data.category in ['Bug Report','Suggestion','Complaint','Other']
+        && request.resource.data.message is string
+        && request.resource.data.message.size() >= 10
+        && request.resource.data.message.size() <= 2000
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.email is string && request.resource.data.email.size() <= 120
+        && request.resource.data.deviceType is string && request.resource.data.deviceType.size() <= 20
+        && request.resource.data.browser is string && request.resource.data.browser.size() <= 60
+        && request.resource.data.os is string && request.resource.data.os.size() <= 20
+        && request.resource.data.status == 'new'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.hasScreenshot == existsAfter(/databases/$(database)/documents/feedbackShots/$(id))
+        && getAfter(/databases/$(database)/documents/feedbackThrottle/global).data.lastId == id
+        && getAfter(/databases/$(database)/documents/feedbackThrottle/global).data.lastAt == request.time;
+      allow read, delete: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt'])
+        && request.resource.data.status in ['new','read','resolved'];
+    }
+
+    match /feedbackShots/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['images'])
+        && request.resource.data.images is list
+        && request.resource.data.images.size() >= 1
+        && request.resource.data.images.size() <= 3
+        && okImage(request.resource.data.images[0])
+        && (request.resource.data.images.size() < 2 || okImage(request.resource.data.images[1]))
+        && (request.resource.data.images.size() < 3 || okImage(request.resource.data.images[2]))
+        && !exists(/databases/$(database)/documents/feedback/$(id))
+        && existsAfter(/databases/$(database)/documents/feedback/$(id));
+      allow read, delete: if isAdmin();
+    }
+
+    // One submission site-wide every 15 seconds.
+    match /feedbackThrottle/global {
+      allow create, update: if request.resource.data.keys().hasOnly(['lastId','lastAt'])
+        && request.resource.data.lastAt == request.time
+        && !exists(/databases/$(database)/documents/feedback/$(request.resource.data.lastId))
+        && existsAfter(/databases/$(database)/documents/feedback/$(request.resource.data.lastId))
+        && (resource == null || request.time > resource.data.lastAt + duration.value(15, 's'));
     }
 
     match /{document=**} {

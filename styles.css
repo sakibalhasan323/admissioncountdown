@@ -1004,3 +1004,46 @@ input:focus-visible,
     font-size: 10px;
   }
 }
+
+/* ===== Viewport fit: keep this at the END of styles.css ===== */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; max-width: 100%; scrollbar-gutter: auto; }
+body { line-height: 1.45; }
+.viewport-shell { min-height: 100vh; min-height: 100dvh; max-width: 100%; }
+
+/* Date fields and the add-exam popup stay inside the screen */
+.customize-drawer input { min-width: 0; max-width: 100%; }
+.customize-drawer input[type="date"],
+.customize-drawer input[type="datetime-local"] { -webkit-appearance: none; appearance: none; min-height: 40px; }
+.form-field { min-width: 0; }
+@media (max-width: 720px) {
+  .form-grid, .approximate-date-range { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Short desktop/laptop viewports: spacing and type scale with height */
+@media (min-width: 721px) and (max-height: 800px) {
+  .top-stage { padding-block: clamp(8px, 1.5vh, 20px); padding-block: clamp(8px, 1.5dvh, 20px); }
+  .top-bar { margin-bottom: 8px; }
+  .hero-card {
+    min-height: 0;
+    padding-block: clamp(14px, 2.6vh, 32px); padding-block: clamp(14px, 2.6dvh, 32px);
+    gap: clamp(10px, 1.8vh, 20px); gap: clamp(10px, 1.8dvh, 20px);
+  }
+  .hero-uni-title { font-size: clamp(24px, 4.6vh, 38px); font-size: clamp(24px, 4.6dvh, 38px); }
+  .hero-unit-subtitle { margin-top: 4px; font-size: 16px; }
+  .hero-time-box { padding-block: clamp(8px, 1.8vh, 20px); padding-block: clamp(8px, 1.8dvh, 20px); }
+  .hero-time-value { font-size: clamp(30px, 6vh, 48px); font-size: clamp(30px, 6dvh, 48px); }
+  .hero-time-label { margin-top: 4px; }
+  .hero-footer-meta { padding-top: 10px; gap: 4px 16px; }
+  .bottom-strip { padding-block: 10px; }
+  .strip-item { padding-top: 28px; }
+  .strip-card { padding-block: 10px; }
+}
+
+/* PC height of the main card */
+@media (min-width: 721px) {
+  .hero-card {
+    min-height: 65vh;
+    min-height: 65dvh; /* change both numbers together */
+  }
+}

@@ -50,7 +50,15 @@ const mobileVisitors = document.getElementById("mobileVisitors");
 const tabletVisitors = document.getElementById("tabletVisitors");
 const refreshVisitorButton = document.getElementById("refreshVisitorButton");
 const visitorTableBody = document.getElementById("visitorTableBody");
+const visitorTableHead = document.getElementById("visitorTableHead");
+const visitorColumnMenuButton = document.getElementById("visitorColumnMenuButton");
+const visitorColumnMenu = document.getElementById("visitorColumnMenu");
+const visitorColumnOptions = document.getElementById("visitorColumnOptions");
 const recentVisitorTableBody = document.getElementById("recentVisitorTableBody");
+const recentVisitorTableHead = document.getElementById("recentVisitorTableHead");
+const recentVisitorColumnMenuButton = document.getElementById("recentVisitorColumnMenuButton");
+const recentVisitorColumnMenu = document.getElementById("recentVisitorColumnMenu");
+const recentVisitorColumnOptions = document.getElementById("recentVisitorColumnOptions");
 
 const examAdminForm = document.getElementById("examAdminForm");
 const examAdminId = document.getElementById("examAdminId");
@@ -79,19 +87,223 @@ const pageDescriptions = {
   overview: "Overview",
   home: "Exams",
   ads: "Advertisements",
-  visitors: "Visitors"
+  visitors: "Visitors",
+  feedback: "Feedback"
 };
 
 const subpageDefaults = {
   overview: "overview-summary",
   home: "home-exams",
   ads: "ads-code",
-  visitors: "visitors-analytics"
+  visitors: "visitors-analytics",
+  feedback: "feedback-inbox"
 };
 
 let currentExams = [];
 let currentAds = [];
 let dashboardListenersStarted = false;
+let currentRecentVisitorRows = [];
+let currentVisitorRows = [];
+
+const recentVisitorColumns = [
+  { id: "deviceName", label: "Device Name" },
+  { id: "manufacturer", label: "Manufacturer" },
+  { id: "model", label: "Model" },
+  { id: "deviceType", label: "Device Type" },
+  { id: "browser", label: "Browser" },
+  { id: "browserVersion", label: "Browser Version" },
+  { id: "operatingSystem", label: "Operating System" },
+  { id: "platform", label: "Platform" },
+  { id: "screenResolution", label: "Screen Resolution" },
+  { id: "viewport", label: "Viewport" },
+  { id: "language", label: "Language" },
+  { id: "visitorId", label: "Visitor ID" },
+  { id: "visited", label: "Visited" }
+];
+const recentVisitorColumnPreferenceKey = "bd_arts_recent_visitor_columns_v1";
+let recentVisitorColumnPreferences = loadRecentVisitorColumnPreferences();
+
+function loadRecentVisitorColumnPreferences() {
+  const defaults = Object.fromEntries(recentVisitorColumns.map(({ id }) => [id, true]));
+  try {
+    const stored = JSON.parse(localStorage.getItem(recentVisitorColumnPreferenceKey));
+    if (!stored || typeof stored !== "object") return defaults;
+    return Object.fromEntries(recentVisitorColumns.map(({ id }) => [
+      id,
+      typeof stored[id] === "boolean" ? stored[id] : true
+    ]));
+  } catch {
+    return defaults;
+  }
+}
+
+function saveRecentVisitorColumnPreferences() {
+  try {
+    localStorage.setItem(
+      recentVisitorColumnPreferenceKey,
+      JSON.stringify(recentVisitorColumnPreferences)
+    );
+  } catch {
+    // Column visibility remains available for this page when storage is restricted.
+  }
+}
+
+function getRecentVisitorColumnValues(id, data) {
+  const operatingSystem = data.operatingSystem || "Unknown";
+  const platformDetails = [
+    data.platform,
+    data.platformVersion,
+    data.architecture,
+    data.bitness
+  ].filter(Boolean).join(" · ") || "Unknown";
+  const genericDeviceNames = new Set([
+    "Android Device",
+    "Windows PC",
+    "Mac Computer",
+    "ChromeOS Device",
+    "Linux Device",
+    "Unknown Device"
+  ]);
+  const storedDeviceName = data.deviceName || "";
+  let deviceName = storedDeviceName || data.deviceModel || "Unknown";
+  if (genericDeviceNames.has(storedDeviceName)) {
+    deviceName = storedDeviceName === "Android Device" || storedDeviceName === "Unknown Device"
+      ? data.deviceModel || "Unknown"
+      : data.platform || data.deviceModel || "Unknown";
+  }
+
+  const values = {
+    deviceName,
+    manufacturer: data.deviceManufacturer || "Unknown",
+    model: data.deviceModel || "Unknown",
+    deviceType: data.deviceType || "Unknown",
+    browser: data.browserName || "Unknown",
+    browserVersion: data.browserVersion || "Unknown",
+    operatingSystem,
+    platform: platformDetails,
+    screenResolution: data.screenWidth && data.screenHeight
+      ? `${data.screenWidth} × ${data.screenHeight}`
+      : "Unknown",
+    viewport: data.viewportWidth && data.viewportHeight
+      ? `${data.viewportWidth} × ${data.viewportHeight}`
+      : "Unknown",
+    language: data.language || "Unknown",
+    visitorId: id,
+    visited: data.createdAt?.toDate
+      ? data.createdAt.toDate().toLocaleString()
+      : "Timestamp unavailable"
+  };
+  return values;
+}
+
+function renderVisitorTableHeader(tableHead) {
+  tableHead.replaceChildren();
+  const headerRow = document.createElement("tr");
+  recentVisitorColumns.forEach(({ id, label }) => {
+    if (!recentVisitorColumnPreferences[id]) return;
+    const header = document.createElement("th");
+    header.textContent = label;
+    header.dataset.column = id;
+    headerRow.appendChild(header);
+  });
+  const actionHeader = document.createElement("th");
+  actionHeader.setAttribute("aria-label", "Actions");
+  headerRow.appendChild(actionHeader);
+  tableHead.appendChild(headerRow);
+}
+
+function renderVisitorTableRows(tbody, rows, limit = rows.length) {
+  tbody.replaceChildren();
+  if (rows.length === 0) {
+    const visibleCount = recentVisitorColumns.filter(
+      ({ id }) => recentVisitorColumnPreferences[id]
+    ).length;
+    setTableEmpty(tbody, "No visitor sessions yet.", visibleCount + 1);
+    return;
+  }
+
+  rows.slice(0, limit).forEach(({ id, data }) => {
+    const row = document.createElement("tr");
+    const values = getRecentVisitorColumnValues(id, data);
+    recentVisitorColumns.forEach(({ id: columnId }) => {
+      if (!recentVisitorColumnPreferences[columnId]) return;
+      const cell = document.createElement("td");
+      cell.dataset.column = columnId;
+      cell.textContent = values[columnId];
+      row.appendChild(cell);
+    });
+    row.insertCell().appendChild(createVisitorDeleteButton(id));
+    tbody.appendChild(row);
+  });
+}
+
+function renderRecentVisitorTable(limit = currentRecentVisitorRows.length) {
+  renderVisitorTableHeader(recentVisitorTableHead);
+  renderVisitorTableRows(recentVisitorTableBody, currentRecentVisitorRows, limit);
+}
+
+function updateVisitorColumnOptions(container) {
+  container.replaceChildren();
+  recentVisitorColumns.forEach(({ id, label }) => {
+    const option = document.createElement("label");
+    option.className = "column-menu-option";
+    option.setAttribute("role", "menuitemcheckbox");
+    option.setAttribute("aria-checked", String(recentVisitorColumnPreferences[id]));
+
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = recentVisitorColumnPreferences[id];
+    checkbox.addEventListener("change", () => {
+      recentVisitorColumnPreferences[id] = checkbox.checked;
+      option.setAttribute("aria-checked", String(checkbox.checked));
+      saveRecentVisitorColumnPreferences();
+      updateVisitorColumnOptions(recentVisitorColumnOptions);
+      updateVisitorColumnOptions(visitorColumnOptions);
+      renderRecentVisitorTable(25);
+      renderVisitorTable(visitorTableBody, currentVisitorRows);
+    });
+
+    const text = document.createElement("span");
+    text.textContent = label;
+    option.append(checkbox, text);
+    container.appendChild(option);
+  });
+}
+
+function closeVisitorColumnMenu(button, menu) {
+  menu.classList.add("hidden");
+  button.setAttribute("aria-expanded", "false");
+}
+
+function initVisitorColumnMenu(button, menu) {
+  button.addEventListener("click", (event) => {
+    event.stopPropagation();
+    const willOpen = menu.classList.contains("hidden");
+    menu.classList.toggle("hidden", !willOpen);
+    button.setAttribute("aria-expanded", String(willOpen));
+  });
+}
+
+function initVisitorColumnMenus() {
+  updateVisitorColumnOptions(recentVisitorColumnOptions);
+  updateVisitorColumnOptions(visitorColumnOptions);
+  initVisitorColumnMenu(recentVisitorColumnMenuButton, recentVisitorColumnMenu);
+  initVisitorColumnMenu(visitorColumnMenuButton, visitorColumnMenu);
+  document.addEventListener("click", (event) => {
+    if (!recentVisitorColumnMenu.contains(event.target)) {
+      closeVisitorColumnMenu(recentVisitorColumnMenuButton, recentVisitorColumnMenu);
+    }
+    if (!visitorColumnMenu.contains(event.target)) {
+      closeVisitorColumnMenu(visitorColumnMenuButton, visitorColumnMenu);
+    }
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      closeVisitorColumnMenu(recentVisitorColumnMenuButton, recentVisitorColumnMenu);
+      closeVisitorColumnMenu(visitorColumnMenuButton, visitorColumnMenu);
+    }
+  });
+}
 
 function setError(element, message) {
   element.textContent = message;
@@ -396,52 +608,40 @@ function renderAdList() {
     });
 }
 
-function setTableEmpty(tbody, message) {
+function setTableEmpty(tbody, message, colSpan = 13) {
   tbody.replaceChildren();
-  const row = document.createElement("tr");
-  const cell = document.createElement("td");
-  cell.colSpan = 9;
+  const cell = tbody.insertRow().insertCell();
+  cell.colSpan = colSpan;
   cell.className = "table-empty";
   cell.textContent = message;
-  row.appendChild(cell);
-  tbody.appendChild(row);
+}
+
+function createVisitorDeleteButton(id) {
+  const actions = document.createElement("div");
+  actions.className = "record-actions";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "delete-action";
+  button.textContent = "Delete";
+  button.addEventListener("click", async () => {
+    if (!window.confirm(`Permanently delete Visitor ${id.slice(0, 8)}?`)) return;
+    button.disabled = true;
+    try {
+      await deleteDoc(doc(db, "visitorSessions", id));
+      await refreshVisitorStats();
+    } catch (error) {
+      console.error(error);
+      button.disabled = false;
+      window.alert("Could not delete this visitor.");
+    }
+  });
+  actions.appendChild(button);
+  return actions;
 }
 
 function renderVisitorTable(tbody, rows, limit = rows.length) {
-  tbody.replaceChildren();
-  if (rows.length === 0) {
-    setTableEmpty(tbody, "No visitor sessions yet.");
-    return;
-  }
-
-  rows.slice(0, limit).forEach(({ id, data }) => {
-    const row = document.createElement("tr");
-    const timestamp = data.createdAt?.toDate
-      ? data.createdAt.toDate().toLocaleString()
-      : "Timestamp unavailable";
-    const values = [
-      `Visitor ${id.slice(0, 8)}`,
-      data.deviceType || "Unknown",
-      data.browserName || "Unknown",
-      data.browserVersion || "—",
-      data.operatingSystem || "Unknown",
-      data.screenWidth && data.screenHeight
-        ? `${data.screenWidth} × ${data.screenHeight}`
-        : "Unknown",
-      data.viewportWidth && data.viewportHeight
-        ? `${data.viewportWidth} × ${data.viewportHeight}`
-        : "Unknown",
-      data.language || "Unknown",
-      timestamp
-    ];
-
-    values.forEach((value) => {
-      const cell = document.createElement("td");
-      cell.textContent = value;
-      row.appendChild(cell);
-    });
-    tbody.appendChild(row);
-  });
+  renderVisitorTableHeader(visitorTableHead);
+  renderVisitorTableRows(tbody, rows, limit);
 }
 
 function renderVisitorAnalytics(visitorDocs) {
@@ -461,8 +661,10 @@ function renderVisitorAnalytics(visitorDocs) {
   tabletVisitors.textContent = String(deviceCounts.get("Tablet") || 0);
   analyticsSessionCount.textContent = String(dataRows.length);
 
-  renderVisitorTable(visitorTableBody, dataRows);
-  renderVisitorTable(recentVisitorTableBody, dataRows, 25);
+  currentVisitorRows = dataRows;
+  renderVisitorTable(visitorTableBody, currentVisitorRows);
+  currentRecentVisitorRows = dataRows;
+  renderRecentVisitorTable(25);
 }
 
 async function refreshVisitorStats() {
@@ -505,6 +707,7 @@ async function refreshVisitorStats() {
 function startDashboardListeners() {
   if (dashboardListenersStarted) return;
   dashboardListenersStarted = true;
+  initVisitorColumnMenus();
 
   onSnapshot(collection(db, "exams"), (snapshot) => {
     currentExams = snapshot.docs.map((examDoc) => ({

@@ -1,260 +1,309 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin | Admission Countdown</title>
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=2" />
-  <link rel="stylesheet" href="./admin.css" />
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Admin | Admission Countdown</title>
+<link rel="icon" type="image/svg+xml" href="./favicon.svg?v=2" />
+<link rel="stylesheet" href="./admin.css?v=5" />
 </head>
 <body>
-  <main class="admin-shell">
-    <section id="loginView" class="login-card">
-      <div class="login-brand">
-        <img class="brand-logo" src="./favicon.svg" alt="Admission Countdown logo" />
-        <div>
-          <h1>Admin Login</h1>
-          <p>Admission Countdown management</p>
-        </div>
-      </div>
-      <form id="loginForm">
-        <label for="adminEmail">Email</label>
-        <input id="adminEmail" type="email" autocomplete="username" required />
-        <label for="adminPassword">Password</label>
-        <input id="adminPassword" type="password" autocomplete="current-password" required />
-        <p id="loginError" class="error-message hidden" role="alert"></p>
-        <button type="submit" id="loginButton" class="primary-button">Sign In</button>
-      </form>
-    </section>
-
-    <section id="dashboardView" class="dashboard hidden">
-      <aside class="admin-sidebar">
-        <div class="sidebar-brand">
-          <img class="brand-logo" src="./favicon.svg" alt="Admission Countdown logo" />
-          <div class="sidebar-brand-copy">
-            <strong>Admission Countdown</strong>
-            <span>Admin Console</span>
-          </div>
-          <button type="button" id="sidebarCollapseButton" class="sidebar-collapse-button" aria-label="Collapse sidebar" aria-expanded="true">‹</button>
-        </div>
-
-        <nav class="sidebar-nav" aria-label="Admin pages">
-          <button type="button" class="sidebar-link active" data-admin-page="overview" aria-current="page">
-            <span class="sidebar-icon" aria-hidden="true">⌂</span>
-            <span class="sidebar-link-label">Overview</span>
-          </button>
-          <button type="button" class="sidebar-link" data-admin-page="home">
-            <span class="sidebar-icon" aria-hidden="true">▦</span>
-            <span class="sidebar-link-label">Exams</span>
-          </button>
-          <button type="button" class="sidebar-link" data-admin-page="ads">
-            <span class="sidebar-icon" aria-hidden="true">◫</span>
-            <span class="sidebar-link-label">Advertisements</span>
-          </button>
-          <button type="button" class="sidebar-link" data-admin-page="visitors">
-            <span class="sidebar-icon" aria-hidden="true">◉</span>
-            <span class="sidebar-link-label">Visitors</span>
-          </button>
-        </nav>
-
-        <div class="sidebar-footer">
-          <p id="adminIdentity"></p>
-          <button type="button" id="logoutButton" class="secondary-button">
-            <span aria-hidden="true">↪</span>
-            <span class="logout-label">Sign Out</span>
-          </button>
-        </div>
-      </aside>
-
-      <div class="admin-content">
-        <header class="content-header">
-          <div>
-            <h1 id="adminPageTitle">Overview</h1>
-          </div>
-          <button type="button" id="mobileMenuButton" class="mobile-menu-button" aria-label="Toggle admin navigation">☰</button>
-        </header>
-
-        <section class="admin-page" data-page="overview">
-          <nav class="subpage-nav" aria-label="Overview subpages">
-            <button type="button" class="active" data-subpage-target="overview-summary">Summary</button>
-            <button type="button" data-subpage-target="overview-actions">Quick Actions</button>
-          </nav>
-
-          <section class="subpage-section" data-subpage="overview-summary">
-            <div class="stats-grid">
-              <article class="stat-card"><span>Total visitors</span><strong id="totalVisitors">--</strong></article>
-              <article class="stat-card"><span>Visitors today</span><strong id="todayVisitors">--</strong></article>
-              <article class="stat-card"><span>Active exams</span><strong id="activeExamCount">--</strong></article>
-              <article class="stat-card"><span>Active ads</span><strong id="activeAdCount">--</strong></article>
-            </div>
-
-            <article class="panel">
-              <div class="panel-heading">
-                <div><h2>Visitors by device</h2></div>
-              </div>
-              <div class="device-summary">
-                <div><span>Desktop</span><strong id="desktopVisitors">--</strong></div>
-                <div><span>Mobile</span><strong id="mobileVisitors">--</strong></div>
-                <div><span>Tablet</span><strong id="tabletVisitors">--</strong></div>
-              </div>
-            </article>
-          </section>
-
-          <section class="subpage-section" data-subpage="overview-actions">
-            <article class="panel">
-              <div class="panel-heading">
-                <div><h2>Quick actions</h2></div>
-              </div>
-              <div class="quick-actions">
-                <button type="button" data-go-page="home">Manage Exams</button>
-                <button type="button" data-go-page="ads">Manage Advertisements</button>
-                <button type="button" data-go-page="visitors">Open Visitor Analytics</button>
-              </div>
-            </article>
-          </section>
-        </section>
-
-        <section class="admin-page hidden" data-page="home">
-          <nav class="subpage-nav" aria-label="Home page subpages">
-            <button type="button" class="active" data-subpage-target="home-exams">Add / Edit Exam</button>
-            <button type="button" data-subpage-target="home-scheduled">Scheduled Exams</button>
-          </nav>
-
-          <section class="subpage-section" data-subpage="home-exams">
-            <article class="panel">
-              <div class="panel-heading">
-                <div><h2>Add or Edit Exam</h2></div>
-              </div>
-              <form id="examAdminForm" class="admin-form">
-                <input id="examAdminId" type="hidden" />
-                <label for="examUniversity">University</label>
-                <input id="examUniversity" type="text" required />
-                <label for="examUnit">Unit / Subject</label>
-                <input id="examUnit" type="text" required />
-                <label class="checkbox-row">
-                  <input id="examApproximate" type="checkbox" /> Use approximate date range
-                </label>
-                <div id="exactDateFields">
-                  <label for="examDate">Exam date and time</label>
-                  <input id="examDate" type="datetime-local" required />
-                </div>
-                <div id="approximateDateFields" class="hidden">
-                  <label for="examStartDate">Start date</label>
-                  <input id="examStartDate" type="date" />
-                  <label for="examEndDate">End date</label>
-                  <input id="examEndDate" type="date" />
-                </div>
-                <label for="examVenue">Venue</label>
-                <input id="examVenue" type="text" />
-                <label for="examNote">Note</label>
-                <textarea id="examNote" rows="3"></textarea>
-                <p id="examAdminError" class="error-message hidden" role="alert"></p>
-                <div class="button-row">
-                  <button type="submit" id="saveExamButton" class="primary-button">Save Exam</button>
-                  <button type="button" id="clearExamButton" class="secondary-button">Clear</button>
-                </div>
-              </form>
-            </article>
-          </section>
-
-          <section class="subpage-section" data-subpage="home-scheduled">
-            <article class="panel">
-              <div class="panel-heading">
-                <div><h2>Scheduled Exams</h2></div>
-              </div>
-              <div id="examAdminList" class="record-list"></div>
-            </article>
-          </section>
-        </section>
-
-        <section class="admin-page hidden" data-page="ads">
-          <nav class="subpage-nav" aria-label="Advertisement subpages">
-            <button type="button" class="active" data-subpage-target="ads-code">Ad Code</button>
-            <button type="button" data-subpage-target="ads-placements">Placements</button>
-          </nav>
-
-          <section class="subpage-section" data-subpage="ads-code">
-            <article class="panel">
-              <div class="panel-heading">
-                <div><h2>Ad Code</h2></div>
-              </div>
-              <form id="adAdminForm" class="admin-form">
-                <label for="adPosition">Placement</label>
-                <select id="adPosition" required>
-                  <option value="left">PC left advertisement</option>
-                  <option value="right">PC right advertisement</option>
-                  <option value="mobile-between">Mobile: between main and others</option>
-                  <option value="mobile">Mobile: below others</option>
-                </select>
-                <label for="adCode">Ad Code</label>
-                <textarea id="adCode" rows="9" placeholder="<script>...</script> or <iframe>...</iframe>" required></textarea>
-                <p class="field-helper">Only paste code from a trusted ad provider. The code runs on the public website.</p>
-                <label class="checkbox-row">
-                  <input id="adActive" type="checkbox" checked /> Ad is active
-                </label>
-                <p id="adAdminError" class="error-message hidden" role="alert"></p>
-                <button type="submit" class="primary-button">Save Ad</button>
-              </form>
-            </article>
-          </section>
-
-          <section class="subpage-section" data-subpage="ads-placements">
-            <article class="panel">
-              <div class="panel-heading">
-                <div><h2>Advertisement Placements</h2></div>
-              </div>
-              <div id="adAdminList" class="record-list"></div>
-            </article>
-          </section>
-        </section>
-
-        <section class="admin-page hidden" data-page="visitors">
-          <nav class="subpage-nav" aria-label="Visitor analytics subpages">
-            <button type="button" class="active" data-subpage-target="visitors-analytics">Analytics</button>
-            <button type="button" data-subpage-target="visitors-recent">Recent Visitors</button>
-          </nav>
-
-          <section class="subpage-section" data-subpage="visitors-analytics">
-            <div class="analytics-summary">
-              <article class="stat-card"><span>Total visitors</span><strong id="analyticsTotalVisitors">--</strong></article>
-              <article class="stat-card"><span>Visitors today</span><strong id="analyticsTodayVisitors">--</strong></article>
-              <article class="stat-card"><span>Latest sessions analyzed</span><strong id="analyticsSessionCount">--</strong></article>
-              <button type="button" id="refreshVisitorButton" class="secondary-button">Refresh Analytics</button>
-            </div>
-            <article class="panel table-panel">
-              <div class="panel-heading">
-                <div><h2>Visitor Details</h2></div>
-              </div>
-              <div class="table-scroll">
-                <table class="visitor-table">
-                  <thead>
-                    <tr><th>Visitor</th><th>Device</th><th>Browser</th><th>Version</th><th>Operating System</th><th>Screen</th><th>Viewport</th><th>Language</th><th>Visited</th></tr>
-                  </thead>
-                  <tbody id="visitorTableBody"></tbody>
-                </table>
-              </div>
-            </article>
-          </section>
-
-          <section class="subpage-section" data-subpage="visitors-recent">
-            <article class="panel table-panel">
-              <div class="panel-heading">
-                <div><h2>Recent Visitors</h2></div>
-              </div>
-              <div class="table-scroll">
-                <table class="visitor-table">
-                  <thead>
-                    <tr><th>Visitor</th><th>Device</th><th>Browser</th><th>Version</th><th>Operating System</th><th>Screen</th><th>Viewport</th><th>Language</th><th>Visited</th></tr>
-                  </thead>
-                  <tbody id="recentVisitorTableBody"></tbody>
-                </table>
-              </div>
-            </article>
-          </section>
-        </section>
-      </div>
-    </section>
-  </main>
-  <script type="module" src="./admin.js"></script>
+<main class="admin-shell">
+<section id="loginView" class="login-card">
+<div class="login-brand">
+<img class="brand-logo" src="./favicon.svg" alt="" />
+<div>
+<h1>Admin login</h1>
+<p>Admission Countdown management</p>
+</div>
+</div>
+<form id="loginForm">
+<label for="adminEmail">Email</label>
+<input id="adminEmail" type="email" autocomplete="username" required />
+<label for="adminPassword">Password</label>
+<input id="adminPassword" type="password" autocomplete="current-password" required />
+<p id="loginError" class="error-message hidden" role="alert">
+</p>
+<button type="submit" id="loginButton" class="primary-button">Sign in</button>
+</form>
+</section>
+<section id="dashboardView" class="dashboard hidden">
+<aside class="admin-sidebar">
+<div class="sidebar-brand">
+<img class="brand-logo" src="./favicon.svg" alt="" />
+<div class="sidebar-brand-copy">
+<strong>Admission Countdown</strong>
+<span>Admin console</span>
+</div>
+<button type="button" id="sidebarCollapseButton" class="sidebar-collapse-button" aria-label="Collapse sidebar" aria-expanded="true">‹</button>
+</div>
+<nav class="sidebar-nav" aria-label="Admin pages">
+<button type="button" class="sidebar-link active" aria-current="page" data-admin-page="overview" title="Overview">
+<span class="sidebar-icon">
+<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>
+</svg>
+</span>
+<span class="sidebar-link-label">Overview</span>
+</button>
+<button type="button" class="sidebar-link" data-admin-page="home" title="Exams">
+<span class="sidebar-icon">
+<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/>
+</svg>
+</span>
+<span class="sidebar-link-label">Exams</span>
+</button>
+<button type="button" class="sidebar-link" data-admin-page="ads" title="Advertisements">
+<span class="sidebar-icon">
+<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M3 11v3h4l9 5V6l-9 5zM20 9v7"/>
+</svg>
+</span>
+<span class="sidebar-link-label">Advertisements</span>
+</button>
+<button type="button" class="sidebar-link" data-admin-page="visitors" title="Visitors">
+<span class="sidebar-icon">
+<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-8 14-8 14 0M17 4a4 4 0 0 1 0 7M19 15c2 1 3 3 3 6"/>
+</svg>
+</span>
+<span class="sidebar-link-label">Visitors</span>
+</button>
+<button type="button" class="sidebar-link" data-admin-page="feedback" title="Feedback">
+<span class="sidebar-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+<span class="sidebar-link-label">Feedback</span>
+<span id="feedbackBadge" class="fb-badge"></span>
+</button>
+</nav>
+<div class="sidebar-footer">
+<p id="adminIdentity">
+</p>
+<button type="button" id="logoutButton" class="secondary-button">
+<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M10 4H4v16h6M9 12h11M16 8l4 4-4 4"/>
+</svg>
+<span class="logout-label">Sign out</span>
+</button>
+</div>
+</aside>
+<div class="admin-content">
+<header class="content-header">
+<h1 id="adminPageTitle">Overview</h1>
+<button type="button" id="mobileMenuButton" class="mobile-menu-button" aria-label="Toggle admin navigation">
+<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M4 7h16M4 12h16M4 17h16"/>
+</svg>
+</button>
+</header>
+<section class="admin-page" data-page="overview">
+<section class="subpage-section" data-subpage="overview-summary">
+<div class="stats-grid">
+<article class="stat-card">
+<span>Total visitors</span>
+<strong id="totalVisitors">--</strong>
+</article>
+<article class="stat-card">
+<span>Visitors today</span>
+<strong id="todayVisitors">--</strong>
+</article>
+<article class="stat-card">
+<span>Exams listed</span>
+<strong id="activeExamCount">--</strong>
+</article>
+<article class="stat-card">
+<span>Active ads</span>
+<strong id="activeAdCount">--</strong>
+</article>
+</div>
+<article class="panel">
+<div class="panel-heading">
+<h2>Visitors by device</h2>
+</div>
+<div class="device-summary">
+<div>
+<span>Desktop</span>
+<strong id="desktopVisitors">--</strong>
+</div>
+<div>
+<span>Mobile</span>
+<strong id="mobileVisitors">--</strong>
+</div>
+<div>
+<span>Tablet</span>
+<strong id="tabletVisitors">--</strong>
+</div>
+</div>
+</article>
+</section>
+<section class="subpage-section" data-subpage="visitors-recent">
+<article class="panel">
+<div class="panel-heading recent-visitors-heading">
+<h2>Recent visitors</h2>
+<div class="column-menu">
+<button type="button" id="recentVisitorColumnMenuButton" class="column-menu-button" aria-label="Show or hide recent visitor columns" aria-haspopup="menu" aria-expanded="false">⋮</button>
+<div id="recentVisitorColumnMenu" class="column-menu-popover hidden" role="menu">
+<strong>Show / Hide Columns</strong>
+<div id="recentVisitorColumnOptions"></div>
+</div>
+</div>
+</div>
+<div class="table-scroll">
+<table class="visitor-table" id="recentVisitorTable">
+<thead id="recentVisitorTableHead"></thead>
+<tbody id="recentVisitorTableBody">
+</tbody>
+</table>
+</div>
+</article>
+</section>
+</section>
+<section class="admin-page hidden" data-page="feedback">
+<section class="subpage-section" data-subpage="feedback-inbox">
+<div class="fb-filters">
+<button type="button" class="secondary-button active" data-status="new">New</button>
+<button type="button" class="secondary-button" data-status="read">Read</button>
+<button type="button" class="secondary-button" data-status="resolved">Resolved</button>
+<button type="button" class="secondary-button" data-status="all">All</button>
+<select id="feedbackCategory" aria-label="Category"><option value="">All categories</option><option>Bug Report</option><option>Suggestion</option><option>Complaint</option><option>Other</option></select>
+</div>
+<div id="feedbackBox" class="fb-box">
+<div id="feedbackList" class="panel fb-list"></div>
+<article id="feedbackDetail" class="panel fb-detail"></article>
+</div>
+</section>
+</section>
+<section class="admin-page hidden" data-page="home">
+<section class="subpage-section" data-subpage="home-exams">
+<article class="panel">
+<div class="panel-heading">
+<h2>Add or edit exam</h2>
+</div>
+<form id="examAdminForm" class="admin-form">
+<input id="examAdminId" type="hidden" />
+<label for="examUniversity">University</label>
+<input id="examUniversity" type="text" required />
+<label for="examUnit">Unit / subject</label>
+<input id="examUnit" type="text" required />
+<label class="checkbox-row">
+<input id="examApproximate" type="checkbox" /> Use approximate date range</label>
+<div id="exactDateFields">
+<label for="examDate">Exam date and time</label>
+<input id="examDate" type="datetime-local" required />
+</div>
+<div id="approximateDateFields" class="hidden">
+<div>
+<label for="examStartDate">Start date</label>
+<input id="examStartDate" type="date" />
+</div>
+<div>
+<label for="examEndDate">End date</label>
+<input id="examEndDate" type="date" />
+</div>
+</div>
+<label for="examVenue">Venue</label>
+<input id="examVenue" type="text" />
+<label for="examNote">Note</label>
+<textarea id="examNote" rows="2">
+</textarea>
+<p id="examAdminError" class="error-message hidden" role="alert">
+</p>
+<div class="button-row">
+<button type="submit" id="saveExamButton" class="primary-button">Save exam</button>
+<button type="button" id="clearExamButton" class="secondary-button">Clear</button>
+</div>
+</form>
+</article>
+</section>
+<section class="subpage-section" data-subpage="home-scheduled">
+<article class="panel">
+<div class="panel-heading">
+<h2>Scheduled exams</h2>
+</div>
+<div id="examAdminList" class="record-list">
+</div>
+</article>
+</section>
+</section>
+<section class="admin-page hidden" data-page="ads">
+<section class="subpage-section" data-subpage="ads-code">
+<article class="panel">
+<div class="panel-heading">
+<h2>Ad code</h2>
+</div>
+<form id="adAdminForm" class="admin-form">
+<label for="adPosition">Placement</label>
+<select id="adPosition" required>
+<option value="left">PC left advertisement</option>
+<option value="right">PC right advertisement</option>
+<option value="mobile-between">Mobile: between main and others</option>
+<option value="mobile">Mobile: below others</option>
+</select>
+<label for="adCode">Ad code</label>
+<textarea id="adCode" rows="10" spellcheck="false" placeholder="&lt;script&gt;...&lt;/script&gt; or &lt;iframe&gt;...&lt;/iframe&gt;" required>
+</textarea>
+<p class="field-helper">Only paste code from a trusted ad provider. It runs on the public website.</p>
+<label class="checkbox-row">
+<input id="adActive" type="checkbox" checked /> Ad is active</label>
+<p id="adAdminError" class="error-message hidden" role="alert">
+</p>
+<button type="submit" class="primary-button">Save ad</button>
+</form>
+</article>
+</section>
+<section class="subpage-section" data-subpage="ads-placements">
+<article class="panel">
+<div class="panel-heading">
+<h2>Placements</h2>
+</div>
+<div id="adAdminList" class="record-list">
+</div>
+</article>
+</section>
+</section>
+<section class="admin-page hidden" data-page="visitors">
+<section class="subpage-section" data-subpage="visitors-analytics">
+<div class="analytics-summary">
+<article class="stat-card">
+<span>Total visitors</span>
+<strong id="analyticsTotalVisitors">--</strong>
+</article>
+<article class="stat-card">
+<span>Visitors today</span>
+<strong id="analyticsTodayVisitors">--</strong>
+</article>
+<article class="stat-card">
+<span>Latest sessions analyzed</span>
+<strong id="analyticsSessionCount">--</strong>
+</article>
+<button type="button" id="refreshVisitorButton" class="secondary-button">Refresh</button>
+</div>
+<article class="panel">
+<div class="panel-heading recent-visitors-heading">
+<h2>Visitor details</h2>
+<div class="column-menu">
+<button type="button" id="visitorColumnMenuButton" class="column-menu-button" aria-label="Show or hide visitor columns" aria-haspopup="menu" aria-expanded="false">⋮</button>
+<div id="visitorColumnMenu" class="column-menu-popover hidden" role="menu">
+<strong>Show / Hide Columns</strong>
+<div id="visitorColumnOptions"></div>
+</div>
+</div>
+</div>
+<div class="table-scroll">
+<table class="visitor-table" id="visitorTable">
+<thead id="visitorTableHead"></thead>
+<tbody id="visitorTableBody">
+</tbody>
+</table>
+</div>
+</article>
+</section>
+</section>
+</div>
+</section>
+</main>
+<script type="module" src="./admin.js">
+</script>
+<script type="module" src="./admin-feedback.js"></script>
 </body>
 </html>
